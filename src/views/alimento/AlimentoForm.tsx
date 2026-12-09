@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Alimento } from "../../models/Alimento";
 import { fetchAlimentos, saveAlimento } from "../../services/alimentoService";
+import { isConditionalCheckFailed } from "../../services/dynamoDBService";
 
 const AlimentoForm: React.FC = () => {
   const unidades = ["Litro", "Vaso", "Ración", "Pieza", "Rebanada"];
@@ -37,7 +38,15 @@ const AlimentoForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveAlimento(alimento);
+    try {
+      await saveAlimento(alimento);
+    } catch (error) {
+      if (isConditionalCheckFailed(error)) {
+        window.alert(`Ya existe un alimento con el nombre "${alimento.nombre}".`);
+        return;
+      }
+      throw error;
+    }
     navigate("/alimentos");
   };
 

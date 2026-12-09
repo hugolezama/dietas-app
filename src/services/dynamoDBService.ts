@@ -81,13 +81,15 @@ class DynamoDBService {
    * Inserta un nuevo elemento en la tabla
    * @param tableName Nombre de la tabla
    * @param item Elemento a insertar
+   * @param conditionExpression Condición opcional (ej: "attribute_not_exists(id)")
    * @returns Resultado de la operación
    */
-  public async putItem(tableName: string, item: Record<string, any>): Promise<boolean> {
+  public async putItem(tableName: string, item: Record<string, any>, conditionExpression?: string): Promise<boolean> {
     try {
       const command = new PutItemCommand({
         TableName: tableName,
         Item: marshall(item),
+        ConditionExpression: conditionExpression,
       });
 
       await this.client.send(command);
@@ -182,3 +184,7 @@ class DynamoDBService {
 }
 
 export const dynamoDBService: DynamoDBService = new DynamoDBService();
+
+/** Indica si el error se debe a que la condición de escritura no se cumplió (ej: el elemento ya existe) */
+export const isConditionalCheckFailed = (error: unknown): boolean =>
+  (error as Error)?.name === "ConditionalCheckFailedException";
