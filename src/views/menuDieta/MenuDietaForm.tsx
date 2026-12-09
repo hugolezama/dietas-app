@@ -4,6 +4,7 @@ import { DIETAS } from "../../dietas";
 import { Ingrediente } from "../../models/Ingrediente";
 import { Menu } from "../../models/Menu";
 import { MenuDieta } from "../../models/MenuDieta";
+import { isConditionalCheckFailed } from "../../services/dynamoDBService";
 import { fetchIngredientes } from "../../services/ingredienteService";
 import { getMenuDietaById, saveMenuDieta } from "../../services/menuDietaService";
 import { getMenuById } from "../../services/menuService";
@@ -101,7 +102,15 @@ const MenuDietaForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveMenuDieta(menuDieta);
+    try {
+      await saveMenuDieta(menuDieta);
+    } catch (error) {
+      if (isConditionalCheckFailed(error)) {
+        window.alert(`La dieta "${menuDieta.tipoDieta}" ya existe en este menú.`);
+        return;
+      }
+      throw error;
+    }
     navigate("/menu-dieta?menuId=" + menuIdParam);
   };
 

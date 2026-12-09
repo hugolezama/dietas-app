@@ -13,15 +13,21 @@ export const fetchMenus = async (): Promise<Menu[]> => {
 };
 
 export const saveMenu = async (menu: Menu): Promise<Menu> => {
-  if (!menu.menuId) {
-    menu.menuId = menu.nombre
+  if (menu.menuId) {
+    await dynamoDBService.putItem("Menu", menu);
+    return menu;
+  }
+  // Al crear, el ID se genera a partir del nombre: no sobrescribir un registro existente con el mismo ID
+  const nuevoMenu = {
+    ...menu,
+    menuId: menu.nombre
       .toLowerCase()
       .trim()
       .replace(/\s+/g, "_")
-      .replace(/[^a-zA-Z0-9_]/g, "");
-  }
-  await dynamoDBService.putItem("Menu", menu);
-  return menu;
+      .replace(/[^a-zA-Z0-9_]/g, ""),
+  };
+  await dynamoDBService.putItem("Menu", nuevoMenu, "attribute_not_exists(menuId)");
+  return nuevoMenu;
 };
 
 export const deleteMenu = async (menuId: string): Promise<void> => {

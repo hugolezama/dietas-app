@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Menu } from "../../models/Menu";
+import { isConditionalCheckFailed } from "../../services/dynamoDBService";
 import { fetchMenus, saveMenu } from "../../services/menuService";
 
 const MenuForm: React.FC = () => {
@@ -34,7 +35,15 @@ const MenuForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveMenu(menu);
+    try {
+      await saveMenu(menu);
+    } catch (error) {
+      if (isConditionalCheckFailed(error)) {
+        window.alert(`Ya existe un menú con el nombre "${menu.nombre}".`);
+        return;
+      }
+      throw error;
+    }
     navigate("/menus");
   };
 

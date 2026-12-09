@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Alimento } from "../../models/Alimento";
 import { Ingrediente } from "../../models/Ingrediente";
 import { fetchAlimentos } from "../../services/alimentoService";
+import { isConditionalCheckFailed } from "../../services/dynamoDBService";
 import { deleteIngrediente, fetchIngredientes, saveIngrediente } from "../../services/ingredienteService";
 
 const IngredienteForm: React.FC = () => {
@@ -45,7 +46,15 @@ const IngredienteForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveIngrediente(ingrediente);
+    try {
+      await saveIngrediente(ingrediente);
+    } catch (error) {
+      if (isConditionalCheckFailed(error)) {
+        window.alert(`Ya existe un ingrediente con el nombre "${ingrediente.nombre}".`);
+        return;
+      }
+      throw error;
+    }
     navigate("/ingredientes");
   };
 
